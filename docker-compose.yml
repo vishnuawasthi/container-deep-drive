@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # PostgreSQL service runs as a separate container when using docker-compose.
+  # The official Postgres image uses environment variables to initialize the database
+  # on first run. We also mount an init SQL file so custom schema/tables can be created
+  # automatically when the container is first initialized.
+  postgres:
+    image: postgres:16
+    container_name: postgres-container
+    environment:
+      # Database name created by the image on first-run
+      POSTGRES_DB: container_db
+      # Default superuser name for Postgres container
+      POSTGRES_USER: postgres
+      # Password for the postgres user inside the container
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5432:5432" # expose the DB port to the host (for local dev/testing)
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # persistent DB storage
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql # run initialization SQL
+    healthcheck:
+      # Ensure Postgres is ready before dependent services start
+      test: ["CMD-SHELL", "pg_isready -U postgres -d container_db"]
+      timeout: 20s
+      retries: 10
+    networks:
+      - app-network
+
+  # Application service: builds from the provided Dockerfile in the repository
+  app:
+    build: .
+    container_name: spring-boot-app
+    ports:
+      - "8090:8090" # expose the HTTP port to the host
+    environment:
+      # Spring datasource configuration pointing to the Postgres service
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/container_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: root
+      # Pass the desired log file path into the container via env var
+      LOGGING_FILE_NAME: /app/Services/logs/container-deep-drive.log
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      # Map the host ./logs directory to the container logs directory so logs persist on host
+      - ./logs:/app/Services/logs
+    networks:
+      - app-network
+
+volumes:
+  # Named volume used for Postgres data persistence
+  postgres_data:
+
+networks:
+  app-network:
+    driver: bridge

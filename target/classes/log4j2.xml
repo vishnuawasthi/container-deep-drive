@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration packages="org.apache.logging.log4j.core">
+    <Appenders>
+        <!-- Console Appender -->
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="%d{ISO8601} %-5p [%t] %c{2} - %m%n" />
+        </Console>
+
+        <!-- Rolling File Appender (uses logging.file.name from application.yml or system property) -->
+        <RollingFile name="RollingFile"
+                     fileName="${sys:logging.file.name:-logs/application.log}"
+                     filePattern="${sys:logging.file.name:-logs/application.log}-%d{yyyy-MM-dd}-%i.gz">
+            <PatternLayout pattern="%d{ISO8601} %-5p [%t] %c{2} - %m%n" />
+            <Policies>
+                <!-- Roll over once per day -->
+                <TimeBasedTriggeringPolicy interval="1" modulate="true" />
+                <!-- Also roll when file exceeds 10MB -->
+                <SizeBasedTriggeringPolicy size="10MB" />
+            </Policies>
+            <!-- Keep up to 30 archived log files and compress them (.gz) -->
+            <DefaultRolloverStrategy max="30" />
+        </RollingFile>
+
+        <!-- Async Appender for better performance -->
+        <Async name="AsyncFile">
+            <AppenderRef ref="RollingFile" />
+        </Async>
+    </Appenders>
+
+    <Loggers>
+        <!-- Set root logger to INFO level -->
+        <Root level="info">
+            <AppenderRef ref="Console" />
+            <AppenderRef ref="AsyncFile" />
+        </Root>
+
+        <!-- Set application package to DEBUG level -->
+        <Logger name="com.app" level="debug" additivity="false">
+            <AppenderRef ref="Console" />
+            <AppenderRef ref="AsyncFile" />
+        </Logger>
+
+        <!-- Set Spring Framework to WARN level to reduce noise -->
+        <Logger name="org.springframework" level="warn" />
+        <Logger name="org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext" level="info" />
+    </Loggers>
+</Configuration>

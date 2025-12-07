@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: container-deep-drive
+  datasource:
+    url: jdbc:postgresql://localhost:5432/container_db
+    username: postgres
+    password: root
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    # Enable SQL query logging in the console
+    # This will print all executed SQL statements to the console/logs
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        # Log all generated SQL statements (useful for debugging)
+        use_sql_comments: true
+        # Print SQL with parameter binding information
+        generate_statistics: false
+server:
+  port: 8090
+
+logging:
+  level:
+    root: INFO
+    com.app: DEBUG
+    # Enable Hibernate SQL logging to see all database operations
+    org.hibernate.SQL: DEBUG
+    # Enable parameter binding logging (shows ? parameters with actual values)
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{ISO8601} %-5p [%t] %c{2} - %m%n"
+    file: "%d{ISO8601} %-5p [%t] %c{2} - %m%n"
+  # Log file configuration
+  # 'logging.file.name' specifies the exact log file path used by Log4j2
+  # We point it to the container logs directory so logs are written to
+  # '/app/Services/logs/container-deep-drive.log' inside the container.
+  file:
+    name: /app/Services/logs/container-deep-drive.log
+    max-size: 10MB
+    max-history: 30
+
+  # Also expose the file name as a top-level property for Log4j2 lookups
+  # Spring Boot will make this available to the logging system
+logging.file.name: /app/Services/logs/container-deep-drive.log
