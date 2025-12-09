@@ -617,4 +617,231 @@ Common use cases:
 
 ---
 
+## docker run — Comprehensive Options Reference
+
+The `docker run` command creates and starts a new container from an image. Below is a complete reference of the most important options, grouped by function, with examples and practical combinations.
+
+### Core Control / Lifecycle
+
+- **`-d`, `--detach`** — run container in background (daemon mode)
+  - `docker run -d nginx`
+
+- **`--rm`** — remove container automatically after it exits
+  - `docker run --rm alpine echo hi`
+
+- **`--name <name>`** — assign a container name
+  - `docker run --name mynginx -d nginx`
+
+- **`-it` or `-i -t`** — interactive and pseudo-TTY for interactive shells
+  - `docker run -it ubuntu bash`
+
+### Ports and Networking
+
+- **`-p <host_port>:<container_port>`** — map container port to host port
+  - `docker run -p 8080:80 nginx`
+
+- **`-P`, `--publish-all`** — map all exposed ports to random host ports
+  - `docker run -P nginx`
+
+- **`--network <network>`** — connect to a Docker network
+  - `docker run --network my-net --name app myapp`
+
+- **`--net=host`** — use host network namespace (no port mapping overhead)
+  - `docker run --net=host mytool`
+
+- **`--add-host <name>:<ip>`** — add entry to container /etc/hosts
+  - `docker run --add-host db.local:192.168.1.5 myapp`
+
+### Volumes and Mounts
+
+- **`-v <src>:<dst>[:ro]`** — bind mount or named volume (shorthand)
+  - `docker run -v my-vol:/var/lib/postgresql/data postgres`
+  - `docker run -v /home/me/site:/usr/share/nginx/html nginx`
+  - `docker run -v /data:/data:ro myapp` (read-only)
+
+- **`--mount type=bind,source=<src>,target=<dst>[,readonly]`** — explicit bind mount (recommended)
+  - `docker run --mount type=bind,source=/home/me/site,target=/usr/share/nginx/html,readonly nginx`
+
+- **`--mount type=volume,source=<vol>,target=<dst>`** — named volume
+  - `docker run --mount type=volume,source=pgdata,target=/var/lib/postgresql/data postgres`
+
+- **`--tmpfs <containerpath>[:size=...]`** — tmpfs mount (in-memory, no persistence)
+  - `docker run --tmpfs /tmp:size=50m myapp`
+
+### Environment and Configuration
+
+- **`-e KEY=VALUE`** — set environment variable
+  - `docker run -e POSTGRES_PASSWORD=secret postgres`
+
+- **`--env-file <file>`** — load environment variables from a file
+  - `docker run --env-file ./prod.env myapp`
+
+- **`-l, --label KEY=VALUE`** — attach metadata label
+  - `docker run --label env=production myapp`
+
+### Resource Limits (CPU / Memory)
+
+- **`--memory, -m <value>`** — memory limit (e.g., `512m`, `2g`)
+  - `docker run --memory=512m myapp`
+
+- **`--cpus <value>`** — limit CPU cores (e.g., `1.5`)
+  - `docker run --cpus=1.5 myapp`
+
+- **`--cpuset-cpus <list>`** — pin to specific CPU cores
+  - `docker run --cpuset-cpus=0,1 myapp`
+
+### Restart Policies
+
+- **`--restart <policy>`** — restart policy: `no`, `always`, `unless-stopped`, `on-failure[:max]`
+  - `docker run --restart unless-stopped postgres`
+  - `docker run --restart on-failure:3 myapp` (restart max 3 times on failure)
+
+### Security and Privileges
+
+- **`-u, --user <uid|user[:group]>`** — run as specific user
+  - `docker run -u 1000:1000 myapp`
+
+- **`--privileged`** — give extended privileges (use with caution)
+  - `docker run --privileged my-privileged-app`
+
+- **`--cap-add <capability>`** — add specific Linux capability
+  - `docker run --cap-add=NET_ADMIN mytool`
+
+- **`--cap-drop <capability>`** — drop a capability
+  - `docker run --cap-drop=MKNOD myapp`
+
+- **`--read-only`** — mount root filesystem as read-only (use volumes for writes)
+  - `docker run --read-only -v mydata:/var/lib/myapp myapp`
+
+### Logging
+
+- **`--log-driver <driver>`** — logging driver (json-file, syslog, journald, awslogs, gelf)
+  - `docker run --log-driver=syslog myapp`
+
+- **`--log-opt key=value`** — logging options
+  - `docker run --log-opt max-size=10m --log-opt max-file=3 myapp`
+
+### Health Checks
+
+- **`--health-cmd '<cmd>'`** — command to run for healthcheck
+  - `--health-cmd='curl -f http://localhost:80/ || exit 1'`
+
+- **`--health-interval <duration>`** — interval between healthchecks
+  - `--health-interval=30s`
+
+- **`--health-retries <n>`** — retries before marking unhealthy
+  - `--health-retries=3`
+
+- **`--health-timeout <duration>`** — timeout for healthcheck
+  - `--health-timeout=5s`
+
+- Full example:
+  ```bash
+  docker run -d --name web \
+    --health-cmd='curl -f http://localhost:80/health || exit 1' \
+    --health-interval=30s --health-retries=3 --health-timeout=5s \
+    nginx
+  ```
+
+### Working Directory and User
+
+- **`-w, --workdir <path>`** — set working directory
+  - `docker run -w /app myapp`
+
+- **`--entrypoint <cmd>`** — override image entrypoint
+  - `docker run --entrypoint /bin/sh myapp`
+
+### Advanced / Miscellaneous
+
+- **`--hostname <name>`** — set container hostname
+  - `docker run --hostname myhost myapp`
+
+- **`--ulimit <name>=<soft>:<hard>`** — set ulimit values
+  - `docker run --ulimit nofile=1024:4096 myapp`
+
+- **`--pid host`** — share host PID namespace
+- **`--ipc host`** — share IPC namespace
+- **`--device <host>:<container>`** — map a host device
+  - `docker run --device /dev/ttyUSB0:/dev/ttyUSB0 myapp`
+
+### Practical Example Combinations
+
+**A) Simple web server with port mapping and bind mount (read-only)**
+```bash
+docker run -d --name web \
+  -p 8080:80 \
+  --mount type=bind,source=/home/me/site,target=/usr/share/nginx/html,readonly \
+  nginx:latest
+```
+
+**B) Database (PostgreSQL) with named volume, environment variables, and restart**
+```bash
+docker run -d --name pg \
+  -e POSTGRES_PASSWORD=secret \
+  -v pgdata:/var/lib/postgresql/data \
+  --restart unless-stopped \
+  postgres:16
+```
+
+**C) Development container with bind mount, working directory, and user mapping**
+```bash
+docker run -it --rm --name dev \
+  -v ${PWD}:/workspace \
+  -w /workspace \
+  -u $(id -u):$(id -g) \
+  python:3.11 bash
+```
+
+**D) Container with limited resources and custom logging**
+```bash
+docker run -d --name worker \
+  --memory=512m --cpus=1.0 \
+  --log-driver=json-file --log-opt max-size=10m --log-opt max-file=3 \
+  myworker:latest
+```
+
+**E) One-shot ephemeral job (build/test)**
+```bash
+docker run --rm \
+  -v ${PWD}:/src \
+  -w /src \
+  maven:3.8-jdk-17 \
+  mvn -q test
+```
+
+**F) Read-only container with temporary writable directory**
+```bash
+docker run -d --read-only \
+  --tmpfs /tmp:rw,size=100m \
+  -v mydata:/var/lib/myapp \
+  myapp:secure
+```
+
+**G) Container with custom DNS and hostname**
+```bash
+docker run -d --hostname myapp.local \
+  --add-host db.local:192.168.1.5 \
+  --dns 8.8.8.8 \
+  myapp
+```
+
+### Common Flag Combinations (Patterns)
+
+- **Development**: `docker run -it -v ${PWD}:/app -w /app -u $(id -u):$(id -g) IMAGE bash`
+- **Service/Daemon**: `docker run -d --name NAME -p HOST:CONTAINER -v vol:/data -e KEY=VALUE --restart unless-stopped IMAGE`
+- **One-shot job**: `docker run --rm -v host:/data IMAGE cmd`
+- **Debug**: `docker run -it --privileged --cap-add=SYS_ADMIN IMAGE bash` (caution: broad access)
+
+### Tips, Pitfalls, and Best Practices
+
+- **Use `--mount` over `-v`** for clarity and control; `-v` can be ambiguous (is `myvol` a named volume or a host path?).
+- **Use `--rm`** for containers you don't need to retain; else stopped containers accumulate.
+- **Named volumes** are preferred for databases on Docker Desktop (Mac/Windows) because bind mounts have I/O overhead.
+- **Avoid `--privileged`** in production; use `--cap-add` and `--cap-drop` for granular permission control.
+- **Use `--restart`** for services that should auto-recover; combine with orchestration tools (Kubernetes, Swarm) for robustness.
+- **For GPU support**, use `--gpus 'device=0'` (requires NVIDIA Docker runtime).
+- **Logging**: Always set `--log-opt max-size` and `--log-file` to prevent disk space issues.
+
+---
+
 _If you want, I can also add a small `start.sh` file into the repository (instead of echoing the script in the Dockerfile) — that makes the init script easier to review and maintain._
